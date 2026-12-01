@@ -2962,7 +2962,7 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
                 parameters={selectedCandidate?.parameters}
                 metrics={selectedMetrics}
                 familyId={selectedFamilyId}
-                scanId={patientScan?.scan_id}
+                scanId={patientScan?.scan_id || selectedCandidate?.parameters?.scan_id}
               />
             </div>
 

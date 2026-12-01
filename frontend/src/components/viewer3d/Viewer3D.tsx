@@ -14,6 +14,7 @@ interface Viewer3DProps {
 export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, metrics, familyId, scanId }) => {
   const mountRef = useRef<HTMLDivElement>(null)
   const isTrauma = familyId?.includes('cutting_guide') || false
+  const effectiveScanId = scanId || parameters?.scan_id
   const [wireframe, setWireframe] = useState(false)
   const [autoRotate, setAutoRotate] = useState(false)
   const [showHuman, setShowHuman] = useState(!isTrauma)
@@ -314,10 +315,10 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
       }
 
       // Carga del Hueso del Paciente en modo Ensamblaje Quirúrgico ("Ghost Bone")
-      if (isTrauma && scanId) {
+      if (isTrauma && effectiveScanId) {
         const boneLoader = new GLTFLoader()
         boneLoader.load(
-          `/api/traumatology/scan/${scanId}/glb`,
+          `/api/traumatology/scan/${effectiveScanId}/glb`,
           (boneGltf) => {
             const boneObj = boneGltf.scene
             boneObj.traverse((child) => {
@@ -430,7 +431,7 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
       window.removeEventListener('resize', handleResize)
       renderer.dispose()
     }
-  }, [geometryHash, familyId, scanId])
+  }, [geometryHash, familyId, effectiveScanId])
 
   const diameterMm = parameters?.rotor_diameter || dimensions?.width || 0
   const heightMm = parameters?.rotor_height || parameters?.tower_height || dimensions?.depth || 0
@@ -504,23 +505,24 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
         {isTrauma && (
           <button
             onClick={() => setShowAssembly(!showAssembly)}
+            disabled={!effectiveScanId}
             style={{
               padding: '6px 12px',
               borderRadius: 6,
-              background: showAssembly ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : '#1e293b',
-              color: '#fff',
-              border: showAssembly ? '1px solid #34d399' : '1px solid #475569',
+              background: !effectiveScanId ? '#0f172a' : (showAssembly ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : '#1e293b'),
+              color: !effectiveScanId ? '#64748b' : '#fff',
+              border: !effectiveScanId ? '1px solid #334155' : (showAssembly ? '1px solid #34d399' : '1px solid #475569'),
               fontSize: 12,
-              cursor: 'pointer',
+              cursor: effectiveScanId ? 'pointer' : 'not-allowed',
               fontWeight: 700,
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              boxShadow: showAssembly ? '0 2px 8px rgba(16, 185, 129, 0.4)' : 'none',
+              boxShadow: effectiveScanId && showAssembly ? '0 2px 8px rgba(16, 185, 129, 0.4)' : 'none',
             }}
-            title="Alterna entre visualizar la guía quirúrgica en solitario o acoplada en ensamblaje sobre el hueso translúcido del paciente"
+            title={effectiveScanId ? 'Alterna entre mostrar u ocultar el hueso translúcido del paciente' : 'Carga un TAC primero para visualizar el hueso en ensamblaje'}
           >
-            {showAssembly ? '🦴 Ensamblaje Quirúrgico' : '👁️ Solo Guía'}
+            {!effectiveScanId ? '🦴 Sin TAC Vinculado' : (showAssembly ? '🦴 Ocultar Hueso' : '👁️ Ver Hueso')}
           </button>
         )}
 
