@@ -160,7 +160,10 @@ def test_nsga2_optimization_on_psi_guide(psi_module):
 
 
 def test_embossed_3d_marking_on_guide(psi_module):
-    """Verifica el grabado en relieve 3D en la guía para trazabilidad física en quirófano."""
+    """Verifica el grabado en relieve 3D monolítico en la guía para trazabilidad física en quirófano."""
+    import trimesh
+    from backend.core.geometry.service import GeometryService
+
     params = {
         "femur_width_ml": 75.0,
         "femur_depth_ap": 60.0,
@@ -172,6 +175,11 @@ def test_embossed_3d_marking_on_guide(psi_module):
     assert geo.is_valid is True
     # La geometría con texto 3D en relieve procedural tiene suficientes vértices
     assert geo.mesh_vertices_count > 300
+    stl_path = GeometryService.get_artifact(geo.geometry_hash, "stl")
+    assert stl_path is not None and stl_path.exists()
+    mesh = trimesh.load(str(stl_path))
+    assert mesh.is_watertight is True
+    assert len(mesh.split(only_watertight=False)) == 1
 
 
 def test_export_surgical_pack_endpoint():

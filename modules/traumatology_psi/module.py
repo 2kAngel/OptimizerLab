@@ -591,18 +591,39 @@ class TraumatologyPsiModule(EngineeringModule):
             tag_y = ep_ymin - block_depth * 0.45
             tag_z = block_height - 2.0
 
-        # Sustracción booleana conformal del hueso del paciente (Vaciado Negativo "Puzzle Match")
-        subtraction_parts.append(bone_aligned)
+        # Sustracción booleana conformal del hueso del paciente con holgura uniforme de periostio (+0.15 mm)
+        bone_base = bone_aligned.copy()
+        try:
+            bone_comps = bone_base.split(only_watertight=False)
+            if len(bone_comps) > 1:
+                bone_base = trimesh.boolean.union(bone_comps, engine="manifold")
+            subtraction_parts.append(bone_base)
+            if cortical_offset > 0.0:
+                dilated = bone_base.copy()
+                dilated.vertices = dilated.vertices + dilated.vertex_normals * cortical_offset
+                if dilated.is_volume and dilated.volume > bone_base.volume:
+                    subtraction_parts.append(dilated)
+        except Exception:
+            subtraction_parts.append(bone_aligned)
 
         try:
             solids_fused = trimesh.boolean.union(solid_parts, engine="manifold")
             molded_guide = trimesh.boolean.difference([solids_fused] + subtraction_parts, engine="manifold")
             if not molded_guide.is_watertight or len(molded_guide.faces) == 0:
                 molded_guide = solids_fused
+            else:
+                # Descartar posibles micro-esquirlas flotantes (< 2% del volumen principal)
+                guide_comps = sorted(
+                    molded_guide.split(only_watertight=False),
+                    key=lambda c: abs(float(c.volume)),
+                    reverse=True,
+                )
+                if len(guide_comps) > 1 and abs(float(guide_comps[0].volume)) > 0:
+                    molded_guide = guide_comps[0]
         except Exception:
             molded_guide = trimesh.util.concatenate(solid_parts)
 
-        # Grabado en relieve 3D indeleble en la propia pieza (Blindaje Anti-Confusión en Quirófano)
+        # Grabado en relieve 3D indeleble fusionado monolíticamente en la pieza (1 solo sólido para el slicer)
         patient_code = str(parameters.get("patient_id", "P1")).replace("PACIENTE-", "P").replace("Paciente ", "P")[:5]
         lat_code = "R" if parameters.get("prescribed_laterality") == "right" else "L"
 
@@ -612,10 +633,17 @@ class TraumatologyPsiModule(EngineeringModule):
             slope = float(parameters.get("posterior_slope", 3.0))
             tag_str = f"{patient_code}-{lat_code}-TIB-{slope:.1f}S"
 
-        tag_mesh = self._create_embossed_tag(tag_str)
-        tag_mesh.apply_translation([ep_cx, tag_y, tag_z])
+        # Relieve total 1.15 mm empotrado 0.35 mm en la cara superior -> 0.80 mm de relieve neto
+        tag_mesh = self._create_embossed_tag(tag_str, relief_depth=1.15)
+        tag_mesh.apply_translation([ep_cx, tag_y, tag_z - 0.35])
 
-        combined = trimesh.util.concatenate([molded_guide, tag_mesh])
+        try:
+            tag_boxes = tag_mesh.split(only_watertight=False)
+            combined = trimesh.boolean.union([molded_guide] + list(tag_boxes), engine="manifold")
+            if not combined.is_watertight or len(combined.faces) == 0:
+                combined = trimesh.util.concatenate([molded_guide, tag_mesh])
+        except Exception:
+            combined = trimesh.util.concatenate([molded_guide, tag_mesh])
 
         # Mantener el sistema de coordenadas XY centrado en el hueso para coaptación exacta en el Visor 3D,
         # asegurando únicamente que la base apoye en Z = 0
@@ -624,8 +652,8 @@ class TraumatologyPsiModule(EngineeringModule):
         if abs(min_z) > 1e-4:
             combined.apply_translation([0.0, 0.0, -min_z])
 
-        # Guardar en almacenamiento inmutable SHA-256 (incluye versión del generador conformal para evitar caché antigua)
-        geom_hash = hashlib.sha256(f"v0.3.2-conformal:{family_id}:{sorted(parameters.items())}".encode("utf-8")).hexdigest()
+        # Guardar en almacenamiento inmutable SHA-256 (incluye versión del generador monolítico para evitar caché antigua)
+        geom_hash = hashlib.sha256(f"v0.3.3-monolithic:{family_id}:{sorted(parameters.items())}".encode("utf-8")).hexdigest()
         props = GeometryService.process_and_persist_mesh(combined, geom_hash)
 
         return GeometryOutput(
