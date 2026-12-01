@@ -447,10 +447,10 @@ class TraumatologyPsiModule(EngineeringModule):
             cradle.apply_scale([1.0, 0.72, 1.0])
             cradle.apply_translation([ep_cx, ep_ymin + ep_d * 0.36, block_height / 2.0])
 
-            # Bloque anterior de guiado de sierra pegado a la cortical anterior
+            # Bloque anterior de guiado de sierra pegado a la cortical anterior (rasante con la cubierta)
             ant_w = ep_w * 0.82
-            ant_block = trimesh.creation.box(extents=[ant_w, block_depth, block_height - 2.0])
-            ant_block.apply_translation([ep_cx, ep_ymin - block_depth * 0.42, (block_height - 2.0) / 2.0])
+            ant_block = trimesh.creation.box(extents=[ant_w, block_depth, block_height])
+            ant_block.apply_translation([ep_cx, ep_ymin - block_depth * 0.42, block_height / 2.0])
 
             # Recorte posterior para dejar abierta la parte trasera de los cóndilos
             back_trim = trimesh.creation.box(extents=[ep_w * 1.6, ep_d * 1.3, 50.0])
@@ -468,7 +468,7 @@ class TraumatologyPsiModule(EngineeringModule):
 
             # Torres de fijación para agujas Kirschner divergentes
             tower_outer_r = (pin_d / 2.0) + wall_th * 0.8
-            tower_h = block_height - 2.0
+            tower_h = block_height
 
             pin_tower_m = trimesh.creation.cylinder(radius=tower_outer_r, height=tower_h)
             rot_div_m = trimesh.transformations.rotation_matrix(math.radians(-4.0), [0, 1, 0])
@@ -516,8 +516,8 @@ class TraumatologyPsiModule(EngineeringModule):
                 ribs.append(rib)
 
             solid_parts = [ant_block, pin_tower_m, pin_tower_l, cradle] + ribs
-            tag_y = ep_ymin - block_depth * 0.45
-            tag_z = block_height - 2.0
+            tag_y = ep_ymin - block_depth * 0.58
+            tag_z = block_height
 
         else:
             # --- 2. GUÍA TIBIAL PROXIMAL ENVOLVENTE CON SLOPE Y FALDÓN SIN HUECOS ---
@@ -526,10 +526,10 @@ class TraumatologyPsiModule(EngineeringModule):
             cradle.apply_scale([1.0, 0.72, 1.0])
             cradle.apply_translation([ep_cx, ep_ymin + ep_d * 0.36, block_height / 2.0])
 
-            # Bloque anterior de corte pegado a la tuberosidad/cortical anterior
+            # Bloque anterior de corte pegado a la tuberosidad/cortical anterior (rasante con la cubierta)
             ant_w = ep_w * 0.80
-            ant_block = trimesh.creation.box(extents=[ant_w, block_depth, block_height - 2.0])
-            ant_block.apply_translation([ep_cx, ep_ymin - block_depth * 0.42, (block_height - 2.0) / 2.0])
+            ant_block = trimesh.creation.box(extents=[ant_w, block_depth, block_height])
+            ant_block.apply_translation([ep_cx, ep_ymin - block_depth * 0.42, block_height / 2.0])
 
             # Recorte posterior para dejar abierta la parte trasera del platillo
             back_trim = trimesh.creation.box(extents=[ep_w * 1.6, ep_d * 1.3, 50.0])
@@ -548,7 +548,7 @@ class TraumatologyPsiModule(EngineeringModule):
 
             # Torres para agujas de fijación Kirschner tibiales
             tower_outer_r = (pin_d / 2.0) + wall_th * 0.8
-            tower_h = block_height - 2.0
+            tower_h = block_height
 
             pin_tower_m = trimesh.creation.cylinder(radius=tower_outer_r, height=tower_h)
             pin_tower_m.apply_translation([ep_cx + pin_spread / 2.0, ep_ymin - block_depth * 0.45, tower_h / 2.0])
@@ -588,8 +588,8 @@ class TraumatologyPsiModule(EngineeringModule):
                 ribs.append(rib)
 
             solid_parts = [ant_block, pin_tower_m, pin_tower_l, cradle] + ribs
-            tag_y = ep_ymin - block_depth * 0.45
-            tag_z = block_height - 2.0
+            tag_y = ep_ymin - block_depth * 0.58
+            tag_z = block_height
 
         # Sustracción booleana conformal del hueso del paciente con holgura uniforme de periostio (+0.15 mm)
         bone_base = bone_aligned.copy()
@@ -653,7 +653,7 @@ class TraumatologyPsiModule(EngineeringModule):
             combined.apply_translation([0.0, 0.0, -min_z])
 
         # Guardar en almacenamiento inmutable SHA-256 (incluye versión del generador monolítico para evitar caché antigua)
-        geom_hash = hashlib.sha256(f"v0.3.3-monolithic:{family_id}:{sorted(parameters.items())}".encode("utf-8")).hexdigest()
+        geom_hash = hashlib.sha256(f"v0.3.4-monolithic:{family_id}:{sorted(parameters.items())}".encode("utf-8")).hexdigest()
         props = GeometryService.process_and_persist_mesh(combined, geom_hash)
 
         return GeometryOutput(
