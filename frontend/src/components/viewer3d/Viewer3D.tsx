@@ -596,7 +596,7 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
       <div ref={mountRef} style={{ width: '100%', height: '100%' }} />
 
       {/* Controles superiores izquierda */}
-      <div style={{ position: 'absolute', top: 12, left: 12, display: 'flex', gap: 8, zIndex: 10, flexWrap: 'wrap' }}>
+      <div style={{ position: 'absolute', top: 12, left: 12, maxWidth: 'calc(100% - 290px)', display: 'flex', gap: 8, zIndex: 10, flexWrap: 'wrap' }}>
         <button
           onClick={handleFocusAndCenter}
           style={{
