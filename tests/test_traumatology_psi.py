@@ -211,3 +211,20 @@ def test_export_surgical_pack_endpoint():
     assert "PACIENTE-01" in report_content
     assert "MDR 2017/745" in report_content
 
+
+def test_dfm_audit_endpoint(psi_module):
+    """Verifica el endpoint de auditoría DFM (imprimibilidad 3D, estanqueidad y capas MSLA)."""
+    from backend.api.app import audit_geometry_dfm
+
+    geo = psi_module.generate_geometry(
+        "distal_femur_cutting_guide",
+        {"femur_width_ml": 74.0, "femur_depth_ap": 58.0, "patient_id": "DFM1", "prescribed_laterality": "right"},
+    )
+    audit = audit_geometry_dfm(geo.geometry_hash)
+    assert audit["is_watertight"] is True
+    assert audit["connected_components"] == 1
+    assert audit["printable"] is True
+    assert audit["real_resin_ml"] > 5.0
+    assert audit["layers_50um"] > 100
+
+

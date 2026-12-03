@@ -20,12 +20,27 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
   const [showHuman, setShowHuman] = useState(!isTrauma)
   const [showAssembly, setShowAssembly] = useState(true)
   const [showCutPlane, setShowCutPlane] = useState(false)
+  const [sliceEnabled, setSliceEnabled] = useState(false)
+  const [sliceHeight, setSliceHeight] = useState(12.0)
+  const [dfmAudit, setDfmAudit] = useState<{
+    is_watertight: boolean
+    connected_components: number
+    real_resin_ml: number
+    real_cost_eur: number
+    height_mm: number
+    layers_50um: number
+    msla_print_time_min: number
+    overhang_pct: number
+    printable: boolean
+  } | null>(null)
   const [loading, setLoading] = useState(false)
   const [dimensions, setDimensions] = useState<{ width: number; height: number; depth: number } | null>(null)
 
   const currentMeshRef = useRef<THREE.Object3D | null>(null)
   const ghostBoneRef = useRef<THREE.Object3D | null>(null)
   const cutOverlayRef = useRef<THREE.Group | null>(null)
+  const sliceFrameRef = useRef<THREE.LineSegments | null>(null)
+  const clipPlaneRef = useRef<THREE.Plane>(new THREE.Plane(new THREE.Vector3(0, 0, -1), 12.0))
   const humanRef = useRef<THREE.Group | null>(null)
   const controlsRef = useRef<OrbitControls | null>(null)
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
@@ -110,6 +125,48 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
     }
   }, [showCutPlane])
 
+  // Actualizar plano de corte horizontal por capas (Simulador Slicer MSLA)
+  useEffect(() => {
+    clipPlaneRef.current.constant = sliceHeight
+    if (sliceFrameRef.current) {
+      sliceFrameRef.current.position.z = sliceHeight
+      sliceFrameRef.current.visible = sliceEnabled
+    }
+    if (currentMeshRef.current) {
+      currentMeshRef.current.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const m = child as THREE.Mesh
+          const mat = m.material as THREE.MeshStandardMaterial
+          if (mat) {
+            mat.clippingPlanes = sliceEnabled ? [clipPlaneRef.current] : []
+            mat.side = sliceEnabled ? THREE.DoubleSide : THREE.FrontSide
+            mat.needsUpdate = true
+          }
+        }
+      })
+    }
+  }, [sliceEnabled, sliceHeight])
+
+  // Auditoría DFM real en backend para validar imprimibilidad 3D (watertight, 1 sólido, capas 50 µm)
+  useEffect(() => {
+    if (!isTrauma || !geometryHash) {
+      setDfmAudit(null)
+      return
+    }
+    let cancelled = false
+    fetch(`/api/traumatology/dfm-audit/${geometryHash}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setDfmAudit(data)
+      })
+      .catch(() => {
+        if (!cancelled) setDfmAudit(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isTrauma, geometryHash])
+
   // Crear silueta humana estilizada de 1.75m (1750mm) de referencia
   const createHumanFigure = () => {
     const humanGroup = new THREE.Group()
@@ -188,6 +245,7 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
     renderer.setSize(width, height)
     renderer.setPixelRatio(window.devicePixelRatio)
     renderer.shadowMap.enabled = true
+    renderer.localClippingEnabled = true
     container.replaceChildren(renderer.domElement)
 
     // 4. Controles de órbita (giran alrededor del target central de la pieza)
@@ -225,6 +283,10 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
       if (cutOverlayRef.current) {
         scene.remove(cutOverlayRef.current)
         cutOverlayRef.current = null
+      }
+      if (sliceFrameRef.current) {
+        scene.remove(sliceFrameRef.current)
+        sliceFrameRef.current = null
       }
       if (humanRef.current) {
         scene.remove(humanRef.current)
@@ -347,6 +409,15 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
               overlayGroup.visible = showCutPlane
               scene.add(overlayGroup)
               cutOverlayRef.current = overlayGroup
+
+              // Marco indicador de la altura de corte por capas (Slicer integrado)
+              const frameGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(Math.max(size.x * 1.15, 90), Math.max(size.y * 1.35, 65)))
+              const frameMat = new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+              const sliceFrame = new THREE.LineSegments(frameGeo, frameMat)
+              sliceFrame.position.set(center.x, center.y, sliceHeight)
+              sliceFrame.visible = sliceEnabled
+              scene.add(sliceFrame)
+              sliceFrameRef.current = sliceFrame
             }
 
             // Centro geométrico del objeto para orbitar la cámara
@@ -630,6 +701,35 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
           </button>
         )}
 
+        {isTrauma && (
+          <button
+            onClick={() => {
+              const next = !sliceEnabled
+              setSliceEnabled(next)
+              if (next && dimensions?.depth) {
+                setSliceHeight(Number((dimensions.depth * 0.55).toFixed(1)))
+              }
+            }}
+            style={{
+              padding: '6px 12px',
+              borderRadius: 6,
+              background: sliceEnabled ? 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)' : '#1e293b',
+              color: '#fff',
+              border: sliceEnabled ? '1px solid #38bdf8' : '1px solid #475569',
+              fontSize: 12,
+              cursor: 'pointer',
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: sliceEnabled ? '0 2px 8px rgba(2, 132, 199, 0.45)' : 'none',
+            }}
+            title="Activa el simulador de corte horizontal por capas (Slicer MSLA integrado)"
+          >
+            {sliceEnabled ? '🍰 Cerrar Slicer Capas' : '🍰 Corte por Capas'}
+          </button>
+        )}
+
         {!isTrauma && (
           <button
             onClick={() => setShowHuman(!showHuman)}
@@ -697,6 +797,16 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
               {metrics?.material_cost_eur !== undefined && (
                 <div>Coste Resina: <strong style={{ color: '#f59e0b' }}>~{metrics.material_cost_eur.toFixed(2)} €</strong> ({metrics.resin_volume_ml?.toFixed(0)} ml)</div>
               )}
+              {dfmAudit && (
+                <div style={{ marginTop: 6, padding: '5px 7px', borderRadius: 5, background: dfmAudit.printable ? 'rgba(16, 185, 129, 0.12)' : 'rgba(244, 63, 94, 0.12)', border: `1px solid ${dfmAudit.printable ? '#10b981' : '#f43f5e'}`, fontSize: 10, lineHeight: 1.4 }}>
+                  <div style={{ fontWeight: 700, color: dfmAudit.printable ? '#34d399' : '#fb7185' }}>
+                    {dfmAudit.printable ? '✓ DFM: APTO IMPRESIÓN 3D' : '⚠️ DFM: REVISAR MALLA'}
+                  </div>
+                  <div>Malla: <strong>{dfmAudit.is_watertight ? 'Estanca' : 'Abierta'}</strong> | <strong>{dfmAudit.connected_components}</strong> sólido(s)</div>
+                  <div>Real: <strong>{dfmAudit.real_resin_ml} ml</strong> | <strong>{dfmAudit.layers_50um}</strong> capas (50 µm)</div>
+                  <div>Voladizos &gt;45°: <strong>{dfmAudit.overhang_pct}%</strong></div>
+                </div>
+              )}
               <div style={{ borderTop: '1px solid #334155', marginTop: 6, paddingTop: 4, color: '#94a3b8', fontSize: 10 }}>
                 Biocompatible ISO 10993 | Autoclave 121 °C
               </div>
@@ -716,6 +826,57 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {isTrauma && sliceEnabled && dimensions && (
+        <div style={{
+          position: 'absolute',
+          bottom: 12,
+          left: 12,
+          background: 'rgba(15, 23, 42, 0.94)',
+          border: '1px solid #38bdf8',
+          borderRadius: 8,
+          padding: '8px 12px',
+          color: '#f8fafc',
+          fontSize: 11,
+          zIndex: 12,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          backdropFilter: 'blur(4px)',
+          boxShadow: '0 4px 14px rgba(0, 0, 0, 0.5)',
+        }}>
+          <span style={{ fontWeight: 700, color: '#38bdf8', whiteSpace: 'nowrap' }}>
+            🍰 Z = {sliceHeight.toFixed(1)} mm
+          </span>
+          <input
+            type="range"
+            min={0.4}
+            max={Math.max(20, dimensions.depth)}
+            step={0.2}
+            value={sliceHeight}
+            onChange={(e) => setSliceHeight(Number(e.target.value))}
+            style={{ width: 150, accentColor: '#38bdf8', cursor: 'pointer' }}
+          />
+          <span style={{ fontFamily: 'monospace', color: '#cbd5e1', fontSize: 10, whiteSpace: 'nowrap' }}>
+            Capa {Math.max(1, Math.round(sliceHeight / 0.05))} / {Math.max(1, Math.round(dimensions.depth / 0.05))} (50 µm)
+          </span>
+          <button
+            type="button"
+            onClick={() => setSliceHeight(familyId?.includes('tibia') ? 8.0 : 13.0)}
+            style={{ padding: '2px 7px', borderRadius: 4, background: '#1e293b', color: '#38bdf8', border: '1px solid #334155', fontSize: 10, cursor: 'pointer', fontWeight: 600 }}
+            title="Ir a la altura de la ranura de sierra"
+          >
+            Ranura
+          </button>
+          <button
+            type="button"
+            onClick={() => setSliceHeight(dimensions.depth)}
+            style={{ padding: '2px 7px', borderRadius: 4, background: '#1e293b', color: '#cbd5e1', border: '1px solid #334155', fontSize: 10, cursor: 'pointer', fontWeight: 600 }}
+          >
+            100%
+          </button>
         </div>
       )}
 

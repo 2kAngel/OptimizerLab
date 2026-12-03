@@ -442,6 +442,54 @@ def get_scan_glb(scan_id: str):
         raise HTTPException(status_code=500, detail=f"Error exportando GLB óseo: {e}")
 
 
+@app.get("/api/traumatology/dfm-audit/{geometry_hash}")
+def audit_geometry_dfm(geometry_hash: str):
+    """
+    Auditoría automática de imprimibilidad 3D (DFM) sobre el STL real generado:
+    estanqueidad (watertight), monoliticidad, volumen real en ml, capas MSLA (50 µm) y voladizos.
+    """
+    import trimesh
+    import numpy as np
+    from backend.core.geometry.service import GeometryService
+
+    clean_hash = "".join(c for c in geometry_hash if c.isalnum())[:64]
+    stl_path = GeometryService.get_artifact(clean_hash, "stl")
+    if not stl_path or not stl_path.exists():
+        raise HTTPException(status_code=404, detail="Geometría STL no encontrada para auditoría DFM.")
+
+    try:
+        mesh = trimesh.load(str(stl_path))
+        comps = mesh.split(only_watertight=False)
+        vol_ml = round(max(0.0, float(mesh.volume)) / 1000.0, 2)
+        height_mm = round(float(mesh.extents[2]), 2)
+        layers_50um = max(1, int(round(height_mm / 0.05)))
+        print_time_min = round(((layers_50um * 4.2) + 180.0) / 60.0, 1)
+        cost_eur = round(vol_ml * 0.16 + 1.80, 2)
+
+        # Calcular porcentaje de caras con voladizo crítico (> 45° hacia -Z) excluyendo la base en Z=0
+        min_z = float(mesh.bounds[0][2])
+        tri_centers_z = mesh.triangles_center[:, 2]
+        downward_mask = (mesh.face_normals[:, 2] < -0.707) & (tri_centers_z > (min_z + 0.5))
+        overhang_pct = round(float(np.sum(mesh.area_faces[downward_mask]) / max(1e-6, float(mesh.area)) * 100.0), 1)
+
+        return {
+            "geometry_hash": clean_hash,
+            "is_watertight": bool(mesh.is_watertight),
+            "is_volume": bool(mesh.is_volume),
+            "connected_components": len(comps),
+            "triangle_count": int(len(mesh.faces)),
+            "real_resin_ml": vol_ml,
+            "real_cost_eur": cost_eur,
+            "height_mm": height_mm,
+            "layers_50um": layers_50um,
+            "msla_print_time_min": print_time_min,
+            "overhang_pct": overhang_pct,
+            "printable": bool(mesh.is_watertight and len(comps) == 1),
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error en auditoría DFM: {e}")
+
+
 class ExportSurgicalPackRequest(BaseModel):
     patient_id: str = "P1"
     dossier: Dict[str, Any] = {}
