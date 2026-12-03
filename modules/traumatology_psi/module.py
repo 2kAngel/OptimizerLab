@@ -462,7 +462,7 @@ class TraumatologyPsiModule(EngineeringModule):
             slot_h = blade_th + 0.15
             slot = trimesh.creation.box(extents=[ant_w * 0.90, 55.0, slot_h])
             slot.apply_translation([ep_cx, ep_ymin, slot_z])
-            rot_valgus = trimesh.transformations.rotation_matrix(math.radians(valgus), [0, 1, 0])
+            rot_valgus = trimesh.transformations.rotation_matrix(math.radians(valgus), [0, 1, 0], point=[ep_cx, ep_ymin, slot_z])
             slot.apply_transform(rot_valgus)
             subtraction_parts.append(slot)
 
@@ -542,7 +542,7 @@ class TraumatologyPsiModule(EngineeringModule):
             slot_h = blade_th + 0.15
             slot = trimesh.creation.box(extents=[ant_w * 0.90, 55.0, slot_h])
             slot.apply_translation([ep_cx, ep_ymin, slot_z])
-            rot_slope = trimesh.transformations.rotation_matrix(math.radians(-slope), [1, 0, 0])
+            rot_slope = trimesh.transformations.rotation_matrix(math.radians(-slope), [1, 0, 0], point=[ep_cx, ep_ymin, slot_z])
             slot.apply_transform(rot_slope)
             subtraction_parts.append(slot)
 
@@ -653,7 +653,7 @@ class TraumatologyPsiModule(EngineeringModule):
             combined.apply_translation([0.0, 0.0, -min_z])
 
         # Guardar en almacenamiento inmutable SHA-256 (incluye versión del generador monolítico para evitar caché antigua)
-        geom_hash = hashlib.sha256(f"v0.3.4-monolithic:{family_id}:{sorted(parameters.items())}".encode("utf-8")).hexdigest()
+        geom_hash = hashlib.sha256(f"v0.3.5-monolithic:{family_id}:{sorted(parameters.items())}".encode("utf-8")).hexdigest()
         props = GeometryService.process_and_persist_mesh(combined, geom_hash)
 
         return GeometryOutput(

@@ -307,9 +307,11 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
               const borderGeo = new THREE.EdgesGeometry(planeGeo)
               const borderMat = new THREE.LineBasicMaterial({ color: 0xfb7185 })
               planeMesh.add(new THREE.LineSegments(borderGeo, borderMat))
+              planeMesh.position.set(0, 14, 0)
               planeGroup.add(planeMesh)
 
-              planeGroup.position.set(center.x, epYmin + 14, slotZ)
+              // Pivote de rotación idéntico al de la ranura en module.py: (center.x, epYmin, slotZ)
+              planeGroup.position.set(center.x, epYmin, slotZ)
               if (isTibiaGuide) {
                 const slope = Number(parameters?.posterior_slope ?? parameters?.posterior_slope_deg ?? 3.0)
                 planeGroup.rotation.x = -THREE.MathUtils.degToRad(slope)
