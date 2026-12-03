@@ -2687,29 +2687,33 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
                   patientScan &&
                   ((prescribedLaterality === 'right' && !patientScan.detected_laterality.toLowerCase().includes('derecha')) ||
                     (prescribedLaterality === 'left' && !patientScan.detected_laterality.toLowerCase().includes('izquierda')))
+                const isMissingTraumaScan = selectedModuleId === 'traumatology_psi' && !patientScan?.scan_id
+                const isBlocked = !!isLateralityMismatch || isMissingTraumaScan
 
                 return (
                   <button
                     onClick={handleGenerateAndEvaluate}
-                    disabled={loading || optimizing || !selectedProjectId || !!isLateralityMismatch}
+                    disabled={loading || optimizing || !selectedProjectId || isBlocked}
                     style={{
                       padding: '12px 24px',
                       borderRadius: 6,
-                      background: isLateralityMismatch ? '#7f1d1d' : '#10b981',
-                      color: '#fff',
-                      border: isLateralityMismatch ? '1px solid #ef4444' : 'none',
+                      background: isLateralityMismatch ? '#7f1d1d' : isMissingTraumaScan ? '#1e293b' : '#10b981',
+                      color: isMissingTraumaScan ? '#94a3b8' : '#fff',
+                      border: isLateralityMismatch ? '1px solid #ef4444' : isMissingTraumaScan ? '1px solid #475569' : 'none',
                       fontWeight: 700,
-                      cursor: isLateralityMismatch ? 'not-allowed' : 'pointer',
+                      cursor: isBlocked ? 'not-allowed' : 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 8,
-                      boxShadow: isLateralityMismatch ? 'none' : '0 2px 10px rgba(16, 185, 129, 0.35)',
+                      boxShadow: isBlocked ? 'none' : '0 2px 10px rgba(16, 185, 129, 0.35)',
                     }}
                   >
                     {loading
                       ? 'Generando Geometría 3D...'
                       : isLateralityMismatch
                       ? '🚫 BLOQUEADO: Incompatibilidad de Lateralidad TAC'
+                      : isMissingTraumaScan
+                      ? `🔒 Carga primero un TAC de ${selectedFamilyId === 'distal_femur_cutting_guide' ? 'Fémur Distal' : 'Tibia Proximal'} (${prescribedLaterality === 'right' ? 'Derecha' : 'Izquierda'})`
                       : selectedModuleId === 'traumatology_psi'
                       ? `⚡ Generar Guía PSI con Ajuste Puzzle (${selectedFamilyId === 'distal_femur_cutting_guide' ? 'Fémur Distal' : 'Tibia Proximal'})`
                       : `▶ Diseñar Turbina (${selectedFamilyId === 'hawt_conventional' ? `${hawtBlades} Palas` : selectedFamilyId === 'spherical_vawt' ? `${sphereBlades} Álabes` : `${savBlades} Palas`}) & Evaluar`}
