@@ -772,43 +772,21 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
         }}>
           {isTrauma ? (
             <>
-              <div style={{ fontWeight: 700, color: '#10b981', marginBottom: 2, fontSize: 12 }}>
-                🩺 GUÍA PSI DE CORTE (INSTRUMENTAL IMPRESO EN 3D)
+              <div style={{ fontWeight: 700, color: '#38bdf8', marginBottom: 4, fontSize: 11 }}>
+                {familyId === 'distal_femur_cutting_guide' ? 'Guía Fémur Distal' : 'Guía Tibia Proximal'}
               </div>
-              <div style={{ color: '#38bdf8', fontWeight: 600, marginBottom: 4, fontSize: 11 }}>
-                {familyId === 'distal_femur_cutting_guide' ? 'Guía Fémur Distal (Ranura Valgo + 2 Torres de Agujas)' : 'Guía Tibia Proximal (Ranura Slope + 2 Torres de Agujas)'}
-              </div>
-              <div style={{ fontSize: 10, color: '#cbd5e1', marginBottom: 6, background: 'rgba(15,23,42,0.7)', padding: '4px 6px', borderRadius: 4, border: '1px solid #334155', lineHeight: 1.3 }}>
-                ℹ️ <strong>Instrumental Quirúrgico:</strong> Esta pieza es la <em>guía física de resina</em> que se esteriliza y ancla al hueso. Los 2 cilindros son las <strong>torres de fijación</strong> para agujas Kirschner de 3.2 mm (no son cóndilos óseos).
-              </div>
-              <div>Cotas Totales: <strong style={{ color: '#fff' }}>{dimensions.width.toFixed(0)} × {dimensions.depth.toFixed(0)} × {dimensions.height.toFixed(0)} mm</strong></div>
-              {parameters?.valgus_angle_deg !== undefined && (
-                <div>Ángulo Valgo: <strong style={{ color: '#38bdf8' }}>{parameters.valgus_angle_deg}°</strong></div>
-              )}
-              {parameters?.posterior_slope_deg !== undefined && (
-                <div>Slope Posterior: <strong style={{ color: '#38bdf8' }}>{parameters.posterior_slope_deg}°</strong></div>
-              )}
-              {parameters?.resection_thickness_mm !== undefined && (
-                <div>Resección: <strong style={{ color: '#fff' }}>{parameters.resection_thickness_mm} mm</strong></div>
-              )}
-              {metrics?.slot_deflection_mm !== undefined && (
-                <div>Deflexión Sierra: <strong style={{ color: metrics.slot_deflection_mm < 0.1 ? '#10b981' : '#f43f5e' }}>{metrics.slot_deflection_mm.toFixed(3)} mm</strong></div>
-              )}
-              {metrics?.material_cost_eur !== undefined && (
-                <div>Coste Resina: <strong style={{ color: '#f59e0b' }}>~{metrics.material_cost_eur.toFixed(2)} €</strong> ({metrics.resin_volume_ml?.toFixed(0)} ml)</div>
-              )}
+              <div>Cotas: <strong style={{ color: '#fff' }}>{dimensions.width.toFixed(0)} × {dimensions.depth.toFixed(0)} × {dimensions.height.toFixed(0)} mm</strong></div>
               {dfmAudit && (
-                <div style={{ marginTop: 6, padding: '5px 7px', borderRadius: 5, background: dfmAudit.printable ? 'rgba(16, 185, 129, 0.12)' : 'rgba(244, 63, 94, 0.12)', border: `1px solid ${dfmAudit.printable ? '#10b981' : '#f43f5e'}`, fontSize: 10, lineHeight: 1.4 }}>
+                <div style={{ marginTop: 6, padding: '5px 7px', borderRadius: 5, background: dfmAudit.printable ? 'rgba(16, 185, 129, 0.12)' : 'rgba(244, 63, 94, 0.12)', border: `1px solid ${dfmAudit.printable ? '#10b981' : '#f43f5e'}`, fontSize: 10, lineHeight: 1.45 }}>
                   <div style={{ fontWeight: 700, color: dfmAudit.printable ? '#34d399' : '#fb7185' }}>
-                    {dfmAudit.printable ? '✓ DFM: APTO IMPRESIÓN 3D' : '⚠️ DFM: REVISAR MALLA'}
+                    {dfmAudit.printable ? '✓ DFM: Apto Impresión 3D' : '⚠️ DFM: Revisar Malla'}
                   </div>
-                  <div>Malla: <strong>{dfmAudit.is_watertight ? 'Estanca' : 'Abierta'}</strong> | <strong>{dfmAudit.connected_components}</strong> sólido(s)</div>
-                  <div>Real: <strong>{dfmAudit.real_resin_ml} ml</strong> | <strong>{dfmAudit.layers_50um}</strong> capas (50 µm)</div>
-                  <div>Voladizos &gt;45°: <strong>{dfmAudit.overhang_pct}%</strong></div>
+                  <div>{dfmAudit.is_watertight ? 'Estanca' : 'Abierta'} · {dfmAudit.connected_components} sólido · {dfmAudit.overhang_pct}% voladizo</div>
+                  <div><strong>{dfmAudit.real_resin_ml} ml</strong> · <strong>{dfmAudit.layers_50um}</strong> capas (50 µm)</div>
                 </div>
               )}
-              <div style={{ borderTop: '1px solid #334155', marginTop: 6, paddingTop: 4, color: '#94a3b8', fontSize: 10 }}>
-                Biocompatible ISO 10993 | Autoclave 121 °C
+              <div style={{ borderTop: '1px solid #334155', marginTop: 6, paddingTop: 4, color: '#64748b', fontSize: 10 }}>
+                ISO 10993 · Autoclave 121 °C
               </div>
             </>
           ) : (

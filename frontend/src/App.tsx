@@ -1246,21 +1246,21 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
   return (
     <div style={{ maxWidth: 1440, margin: '0 auto', padding: '20px 16px', color: '#f8fafc' }}>
       {/* Header */}
-      <header style={{ borderBottom: '1px solid #334155', paddingBottom: 16, marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header style={{ borderBottom: '1px solid #1e293b', paddingBottom: 14, marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: '#38bdf8' }}>DESIGNLAB</h1>
-            <span style={{ fontSize: 11, background: '#0369a1', color: '#e0f2fe', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>v0.3.0 Surgical Point-of-Care</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: '#f8fafc', letterSpacing: 0.5 }}>DESIGNLAB</h1>
+            <span style={{ fontSize: 11, background: '#1e293b', color: '#38bdf8', padding: '2px 8px', borderRadius: 999, fontWeight: 600, border: '1px solid #334155' }}>v0.3.0</span>
+            <span style={{ fontSize: 13, color: '#94a3b8' }}>
+              {selectedModuleId === 'traumatology_psi'
+                ? 'Guías Quirúrgicas PSI'
+                : 'Laboratorio Eólico Multiescala'}
+            </span>
           </div>
-          <p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: 13 }}>
-            {selectedModuleId === 'traumatology_psi'
-              ? 'Plataforma de Instrumental Específico de Paciente (PSI) — Planificación Quirúrgica Submilimétrica'
-              : 'Laboratorio Eólico Multiescala con Comparativa Cruzada y Referencias Físicas'}
-          </p>
         </div>
 
-        {/* Pestañas Principales (Ocultas en Traumatología para máxima sobriedad quirúrgica) */}
-        {selectedModuleId !== 'traumatology_psi' ? (
+        {/* Pestañas Principales (Ocultas en Traumatología) */}
+        {selectedModuleId !== 'traumatology_psi' && (
           <div style={{ display: 'flex', gap: 8, background: '#0f172a', padding: 4, borderRadius: 8, border: '1px solid #334155' }}>
             <button
               onClick={() => setActiveTab('lab')}
@@ -1299,21 +1299,12 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
               🏆 Comparador de Tops ({savedTops.length})
             </button>
           </div>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(2, 132, 199, 0.12)', padding: '6px 16px', borderRadius: 8, border: '1px solid #0284c7' }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#38bdf8', letterSpacing: 0.3 }}>
-              🩺 Planificación Quirúrgica 3D (Instrumental a Medida PSI)
-            </span>
-          </div>
         )}
 
-        <div style={{ textAlign: 'right', fontSize: 12 }}>
-          <span style={{ padding: '4px 10px', borderRadius: 999, background: health?.status === 'healthy' ? '#064e3b' : '#7f1d1d', color: health?.status === 'healthy' ? '#6ee7b7' : '#fca5a5' }}>
-            Backend: {health?.status === 'healthy' ? 'ONLINE (WAL)' : 'OFFLINE'}
+        <div style={{ fontSize: 12 }}>
+          <span style={{ padding: '4px 10px', borderRadius: 999, background: health?.status === 'healthy' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.15)', color: health?.status === 'healthy' ? '#34d399' : '#fca5a5', border: `1px solid ${health?.status === 'healthy' ? '#065f46' : '#7f1d1d'}`, fontWeight: 600 }}>
+            ● {health?.status === 'healthy' ? 'Online' : 'Offline'}
           </span>
-          <div style={{ color: '#64748b', marginTop: 4 }}>
-            {selectedModuleId === 'traumatology_psi' ? 'Técnica Extramedular | Resina ISO 10993' : '3 Escalas | Multi-Arquitectura'}
-          </div>
         </div>
       </header>
 
@@ -1324,39 +1315,36 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
           {/* Columna Izquierda: Configuración y Banco de Tops */}
           <div>
             {/* Selector de Módulo de Ingeniería */}
-            <div style={{ background: '#1e293b', borderRadius: 8, padding: 16, marginBottom: 16, border: '1px solid #334155' }}>
-              <h3 style={{ margin: '0 0 8px 0', fontSize: 14, color: '#f8fafc' }}>Módulo de Ingeniería</h3>
+            <div style={{ background: '#1e293b', borderRadius: 8, padding: 14, marginBottom: 14, border: '1px solid #334155' }}>
+              <h3 style={{ margin: '0 0 8px 0', fontSize: 13, color: '#94a3b8', fontWeight: 600 }}>Módulo</h3>
               <select
                 value={selectedModuleId}
                 onChange={(e) => handleModuleChange(e.target.value)}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: 6, background: '#0f172a', color: '#f8fafc', border: '1px solid #475569', marginBottom: 8 }}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 6, background: '#0f172a', color: '#f8fafc', border: '1px solid #475569', fontSize: 12 }}
               >
                 {modules.map((m) => (
                   <option key={m.id} value={m.id}>{m.name}</option>
                 ))}
               </select>
-              <p style={{ margin: 0, fontSize: 11, color: '#94a3b8', lineHeight: 1.4 }}>
-                {modules.find((m) => m.id === selectedModuleId)?.description}
-              </p>
+              {selectedModuleId !== 'traumatology_psi' && (
+                <p style={{ margin: '8px 0 0 0', fontSize: 11, color: '#94a3b8', lineHeight: 1.4 }}>
+                  {modules.find((m) => m.id === selectedModuleId)?.description}
+                </p>
+              )}
             </div>
 
-            {/* Selector de Arquitectura o Instrumental */}
+            {/* Selector de Arquitectura (Solo en Eólica; en Traumatología se elige en el Expediente/Panel) */}
+            {selectedModuleId !== 'traumatology_psi' && (
             <div style={{ background: '#1e293b', borderRadius: 8, padding: 16, marginBottom: 16, border: '1px solid #38bdf8' }}>
               <h3 style={{ margin: '0 0 8px 0', fontSize: 14, color: '#38bdf8' }}>
-                {selectedModuleId === 'traumatology_psi' ? 'Instrumental Quirúrgico (PSI)' : 'Arquitectura Aerodinámica'}
+                Arquitectura Aerodinámica
               </h3>
               <select
                 value={selectedFamilyId}
                 onChange={(e) => setSelectedFamilyId(e.target.value)}
                 style={{ width: '100%', padding: '8px 10px', borderRadius: 6, background: '#0f172a', color: '#f8fafc', border: '1px solid #0284c7', fontWeight: 600, marginBottom: 8 }}
               >
-                {selectedModuleId === 'traumatology_psi' ? (
-                  <>
-                    <option value="distal_femur_cutting_guide">🦴 Guía Femoral Distal (Zero-Rocking)</option>
-                    <option value="proximal_tibia_cutting_guide">🦵 Guía Tibial Proximal (Slope Ajustable)</option>
-                  </>
-                ) : (
-                  <>
+                <>
                     <option value="spherical_vawt">🌐 Turbina Esférica (Omnidireccional)</option>
                     <option value="conical_drill_vane">🔩 Turbina Cónica Tipo Taladro (Broca Veleta)</option>
                     <option value="hawt_conventional">🌬️ HAWT Clásico (Molino 3 Palas)</option>
@@ -1366,10 +1354,10 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
                     <option value="hybrid_savonius_darrieus">⚡ Híbrida Savonius-Darrieus (Doble Etapa)</option>
                     <option value="counter_rotating_crwt">🔄 Doble Rotor Contrarrotativo (CRWT)</option>
                     <option value="bionic_whale_tubercle">🐋 Bioinspirada (Tubérculos Ballena)</option>
-                  </>
-                )}
+                </>
               </select>
             </div>
+            )}
 
             {/* Selector de Escala de Aplicación (Solo en eólica) */}
             {selectedModuleId !== 'traumatology_psi' && (
@@ -1737,57 +1725,8 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
 
           {/* Columna Derecha: Laboratorio de Diseño, Visor 3D y Gráficos */}
           <div>
-            {/* Si es traumatología: Panel Clínico de Alta Precisión; si no: Exploración por Prompt */}
-            {selectedModuleId === 'traumatology_psi' ? (
-              <div
-                style={{
-                  background: 'linear-gradient(135deg, #0c4a6e 0%, #0f172a 100%)',
-                  borderRadius: 8,
-                  padding: 18,
-                  marginBottom: 20,
-                  border: '1px solid #0284c7',
-                  boxShadow: '0 4px 20px rgba(2, 132, 199, 0.15)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 18 }}>🩺</span>
-                    <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#38bdf8' }}>
-                      Prescripción Quirúrgica Específica de Paciente (Protocolo de Alta Precisión)
-                    </h3>
-                    <span style={{ fontSize: 11, background: '#0369a1', color: '#e0f2fe', padding: '2px 8px', borderRadius: 999, fontWeight: 600 }}>
-                      MDR Dispositivo a Medida
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 11, color: '#94a3b8' }}>
-                    Técnica: <strong style={{ color: '#38bdf8' }}>Extramedular Pura (Sin perforación ósea de varilla)</strong>
-                  </div>
-                </div>
-
-                <p style={{ margin: '0 0 12px 0', fontSize: 12, color: '#cbd5e1', lineHeight: 1.4 }}>
-                  En traumatología reconstructiva <strong>cada milímetro y grado cuenta</strong>. Los parámetros se configuran con exactitud matemática a partir del TAC del paciente. El motor geométrico genera el apoyo isostático <em>Zero-Rocking</em> en cortical dura, posiciona las torres para agujas Kirschner de 3.2 mm y dimensiona las nervaduras para absorber 40 N a 15.000 CPM sin flexión.
-                </p>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, fontSize: 11 }}>
-                  <div style={{ background: '#0f172a', padding: '8px 10px', borderRadius: 6, border: '1px solid #1e293b' }}>
-                    <div style={{ color: '#94a3b8' }}>Normativa Biomédica</div>
-                    <div style={{ color: '#38bdf8', fontWeight: 600, marginTop: 2 }}>ISO 10993 / MDR Clase I</div>
-                  </div>
-                  <div style={{ background: '#0f172a', padding: '8px 10px', borderRadius: 6, border: '1px solid #1e293b' }}>
-                    <div style={{ color: '#94a3b8' }}>Tolerancia Mecánica</div>
-                    <div style={{ color: '#10b981', fontWeight: 600, marginTop: 2 }}>Submilimétrica (&lt; 0.10 mm)</div>
-                  </div>
-                  <div style={{ background: '#0f172a', padding: '8px 10px', borderRadius: 6, border: '1px solid #1e293b' }}>
-                    <div style={{ color: '#94a3b8' }}>Esterilización Validada</div>
-                    <div style={{ color: '#f59e0b', fontWeight: 600, marginTop: 2 }}>Autoclave vapor 121 °C</div>
-                  </div>
-                  <div style={{ background: '#0f172a', padding: '8px 10px', borderRadius: 6, border: '1px solid #1e293b' }}>
-                    <div style={{ color: '#94a3b8' }}>Tiempo Quirófano Ahorrado</div>
-                    <div style={{ color: '#a855f7', fontWeight: 600, marginTop: 2 }}>~22 minutos / paciente</div>
-                  </div>
-                </div>
-              </div>
-            ) : (
+            {/* En Traumatología omitimos el banner informativo para ir directo al flujo de trabajo */}
+            {selectedModuleId === 'traumatology_psi' ? null : (
             /* SECCIÓN PROMPT: DISEÑO GENERATIVO ASISTIDO POR IA */
             <div
               style={{
@@ -2970,48 +2909,13 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
               />
             </div>
 
-            {/* Panel de Análisis Físico-Estructural: ¿Por qué difieren los resultados? */}
-            {selectedCandidate && (
+            {/* Panel de Análisis Físico-Estructural (Solo en Eólica; en Traumatología ya se muestra en Validación arriba) */}
+            {selectedCandidate && selectedModuleId !== 'traumatology_psi' && (
               <div style={{ background: '#0f172a', borderRadius: 8, padding: 18, marginBottom: 20, border: '1px solid #38bdf8' }}>
                 <h4 style={{ margin: '0 0 10px 0', fontSize: 14, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {selectedModuleId === 'traumatology_psi' || selectedMetrics?.blade_deflection_mm !== undefined || selectedMetrics?.slot_deflection_mm !== undefined
-                    ? '🩺 Desglose Clínico & Biomecánico: Validación de la Guía Quirúrgica PSI'
-                    : '🔍 Desglose Físico: ¿Qué diferencias estructurales explican este rendimiento?'}
+                  🔍 Desglose Físico: ¿Qué diferencias estructurales explican este rendimiento?
                 </h4>
-                {selectedModuleId === 'traumatology_psi' || selectedMetrics?.blade_deflection_mm !== undefined || selectedMetrics?.slot_deflection_mm !== undefined ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, fontSize: 12 }}>
-                    <div style={{ background: '#1e293b', padding: 12, borderRadius: 6 }}>
-                      <div style={{ color: '#94a3b8', marginBottom: 4 }}>📐 Rigidez Anti-Deflexión (Ranura)</div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: '#10b981' }}>
-                        {(selectedMetrics?.slot_deflection_mm ?? selectedMetrics?.blade_deflection_mm ?? 0.014).toFixed(3)} mm
-                      </div>
-                      <p style={{ margin: '6px 0 0 0', fontSize: 11, color: '#94a3b8', lineHeight: 1.3 }}>
-                        Bajo empuje axial de <strong>40 N a 15.000 CPM</strong>. Deflexión inferior a 0.10 mm para garantizar corte plano sin biselado.
-                      </p>
-                    </div>
-
-                    <div style={{ background: '#1e293b', padding: 12, borderRadius: 6 }}>
-                      <div style={{ color: '#94a3b8', marginBottom: 4 }}>🦴 Estabilidad "Zero-Rocking"</div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: '#f59e0b' }}>
-                        {selectedMetrics?.stability_score ?? 99} / 100 pts
-                      </div>
-                      <p style={{ margin: '6px 0 0 0', fontSize: 11, color: '#94a3b8', lineHeight: 1.3 }}>
-                        Apoyo isostático en <strong>hueso cortical denso</strong>, evitando el basculeo sobre cartílago blando o grasa.
-                      </p>
-                    </div>
-
-                    <div style={{ background: '#1e293b', padding: 12, borderRadius: 6 }}>
-                      <div style={{ color: '#94a3b8', marginBottom: 4 }}>💶 Coste Resina & Tiempo Impresión</div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: '#a855f7' }}>
-                        {(selectedMetrics?.material_cost_eur ?? selectedMetrics?.production_cost_eur ?? 4.26).toFixed(2)} € ({(selectedMetrics?.print_time_min ?? selectedMetrics?.print_time_minutes ?? 50.6).toFixed(1)} min)
-                      </div>
-                      <p style={{ margin: '6px 0 0 0', fontSize: 11, color: '#94a3b8', lineHeight: 1.3 }}>
-                        Impresión 3D MSLA a 50 µm en resina biocompatible esterilizable. Ahorro de <strong>~1.450 € por paciente</strong>.
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, fontSize: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, fontSize: 12 }}>
                     <div style={{ background: '#1e293b', padding: 12, borderRadius: 6 }}>
                       <div style={{ color: '#94a3b8', marginBottom: 4 }}>🌀 Área Frontal Barrida ($A$)</div>
                       <div style={{ fontSize: 15, fontWeight: 700, color: '#10b981' }}>
@@ -3044,7 +2948,6 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
                       </p>
                     </div>
                   </div>
-                )}
               </div>
             )}
 
