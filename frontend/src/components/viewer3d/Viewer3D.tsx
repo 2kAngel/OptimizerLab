@@ -19,11 +19,13 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
   const [autoRotate, setAutoRotate] = useState(false)
   const [showHuman, setShowHuman] = useState(!isTrauma)
   const [showAssembly, setShowAssembly] = useState(true)
+  const [showCutPlane, setShowCutPlane] = useState(false)
   const [loading, setLoading] = useState(false)
   const [dimensions, setDimensions] = useState<{ width: number; height: number; depth: number } | null>(null)
 
   const currentMeshRef = useRef<THREE.Object3D | null>(null)
   const ghostBoneRef = useRef<THREE.Object3D | null>(null)
+  const cutOverlayRef = useRef<THREE.Group | null>(null)
   const humanRef = useRef<THREE.Group | null>(null)
   const controlsRef = useRef<OrbitControls | null>(null)
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
@@ -100,6 +102,13 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
       ghostBoneRef.current.visible = showAssembly
     }
   }, [showAssembly])
+
+  // Actualizar visibilidad del plano láser de corte y agujas Kirschner
+  useEffect(() => {
+    if (cutOverlayRef.current) {
+      cutOverlayRef.current.visible = showCutPlane
+    }
+  }, [showCutPlane])
 
   // Crear silueta humana estilizada de 1.75m (1750mm) de referencia
   const createHumanFigure = () => {
@@ -213,6 +222,10 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
         scene.remove(ghostBoneRef.current)
         ghostBoneRef.current = null
       }
+      if (cutOverlayRef.current) {
+        scene.remove(cutOverlayRef.current)
+        cutOverlayRef.current = null
+      }
       if (humanRef.current) {
         scene.remove(humanRef.current)
         humanRef.current = null
@@ -267,6 +280,72 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
 
             scene.add(object)
             currentMeshRef.current = object
+
+            // Overlay quirúrgico: Plano láser de corte + agujas Kirschner de 3.2 mm
+            if (isTrauma) {
+              const overlayGroup = new THREE.Group()
+              const isTibiaGuide = familyId?.includes('tibia') || false
+              const blockH = isTibiaGuide ? 21.0 : 24.0
+              const resect = isTibiaGuide
+                ? Number(parameters?.resection_depth ?? parameters?.resection_thickness ?? 8.0)
+                : Number(parameters?.resection_thickness ?? 9.0)
+              const slotZ = isTibiaGuide
+                ? Math.max(4.0, Math.min(blockH - 5.0, 16.0 - resect))
+                : Math.min(blockH - 5.0, Math.max(6.0, 4.0 + resect))
+
+              const epYmin = box.min.y + 14.0 * 0.92
+              const planeGroup = new THREE.Group()
+              const planeGeo = new THREE.PlaneGeometry(Math.max(size.x * 1.18, 92), 85)
+              const planeMat = new THREE.MeshBasicMaterial({
+                color: 0xf43f5e,
+                transparent: true,
+                opacity: 0.34,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+              })
+              const planeMesh = new THREE.Mesh(planeGeo, planeMat)
+              const borderGeo = new THREE.EdgesGeometry(planeGeo)
+              const borderMat = new THREE.LineBasicMaterial({ color: 0xfb7185 })
+              planeMesh.add(new THREE.LineSegments(borderGeo, borderMat))
+              planeGroup.add(planeMesh)
+
+              planeGroup.position.set(center.x, epYmin + 14, slotZ)
+              if (isTibiaGuide) {
+                const slope = Number(parameters?.posterior_slope ?? parameters?.posterior_slope_deg ?? 3.0)
+                planeGroup.rotation.x = -THREE.MathUtils.degToRad(slope)
+              } else {
+                const valgus = Number(parameters?.valgus_angle ?? parameters?.valgus_angle_deg ?? 5.5)
+                planeGroup.rotation.y = THREE.MathUtils.degToRad(valgus)
+              }
+              overlayGroup.add(planeGroup)
+
+              // 2 Agujas Kirschner proyectadas por los túneles de 3.2 mm
+              const pinD = Number(parameters?.pin_diameter ?? 3.2)
+              const pinSpread = Number(parameters?.pin_spread ?? 46.0)
+              const pinY = box.min.y + 14.0 * 0.47
+              const pinLen = 68
+              const pinGeo = new THREE.CylinderGeometry(pinD / 2, pinD / 2, pinLen, 16)
+              pinGeo.rotateX(Math.PI / 2)
+              const pinMat = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                metalness: 0.85,
+                roughness: 0.22,
+              })
+              const pinZ = isTibiaGuide ? 2.0 : 20.0
+
+              const pinM = new THREE.Mesh(pinGeo, pinMat)
+              pinM.position.set(center.x + pinSpread / 2, pinY, pinZ)
+              if (!isTibiaGuide) pinM.rotation.y = THREE.MathUtils.degToRad(-4.0)
+
+              const pinL = new THREE.Mesh(pinGeo, pinMat)
+              pinL.position.set(center.x - pinSpread / 2, pinY, pinZ)
+              if (!isTibiaGuide) pinL.rotation.y = THREE.MathUtils.degToRad(4.0)
+
+              overlayGroup.add(pinM, pinL)
+              overlayGroup.visible = showCutPlane
+              scene.add(overlayGroup)
+              cutOverlayRef.current = overlayGroup
+            }
 
             // Centro geométrico del objeto para orbitar la cámara
             const targetX = isTrauma ? center.x : 0
@@ -523,6 +602,29 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
             title={effectiveScanId ? 'Alterna entre mostrar u ocultar el hueso translúcido del paciente' : 'Carga un TAC primero para visualizar el hueso en ensamblaje'}
           >
             {!effectiveScanId ? '🦴 Sin TAC Vinculado' : (showAssembly ? '🦴 Ocultar Hueso' : '👁️ Ver Hueso')}
+          </button>
+        )}
+
+        {isTrauma && (
+          <button
+            onClick={() => setShowCutPlane(!showCutPlane)}
+            style={{
+              padding: '6px 12px',
+              borderRadius: 6,
+              background: showCutPlane ? 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)' : '#1e293b',
+              color: '#fff',
+              border: showCutPlane ? '1px solid #fb7185' : '1px solid #475569',
+              fontSize: 12,
+              cursor: 'pointer',
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              boxShadow: showCutPlane ? '0 2px 8px rgba(225, 29, 72, 0.4)' : 'none',
+            }}
+            title="Proyecta el plano láser de corte quirúrgico a través de la ranura y las dos agujas Kirschner de 3.2 mm"
+          >
+            {showCutPlane ? '🔪 Ocultar Plano / Agujas' : '🔪 Plano de Corte / Agujas'}
           </button>
         )}
 
