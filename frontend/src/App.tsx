@@ -166,6 +166,7 @@ export default function App() {
   const [prescribedLaterality, setPrescribedLaterality] = useState<'right' | 'left'>('right')
   const [lateralityOverride, setLateralityOverride] = useState(false)
   const [patientIdInput, setPatientIdInput] = useState('PACIENTE-84021')
+  const [guideProfile, setGuideProfile] = useState<'high_rigidity' | 'horseshoe_mis'>('high_rigidity')
 
   // Expedientes Clínicos Unificados de Pacientes (Bilateral: Ambas Rodillas, 4 Slots MDR)
   interface PatientDossier {
@@ -723,6 +724,7 @@ export default function App() {
         scan_id: patientScan?.scan_id || null,
         patient_id: patientIdInput,
         prescribed_laterality: prescribedLaterality,
+        guide_profile: guideProfile,
       }
     } else if (selectedFamilyId === 'proximal_tibia_cutting_guide') {
       return {
@@ -740,6 +742,7 @@ export default function App() {
         scan_id: patientScan?.scan_id || null,
         patient_id: patientIdInput,
         prescribed_laterality: prescribedLaterality,
+        guide_profile: guideProfile,
       }
     } else if (selectedFamilyId === 'hawt_conventional') {
       return {
@@ -2479,6 +2482,47 @@ Dr. Col. Nº:                                          Servicio de Ingeniería B
                 )}
               </div>
               </>
+              )}
+
+              {/* Selector de Perfil Anatómico de la Guía (Alta Rigidez vs Herradura Ligera MIS) */}
+              {selectedModuleId === 'traumatology_psi' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>Perfil de Guía:</span>
+                  <button
+                    type="button"
+                    onClick={() => setGuideProfile('high_rigidity')}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      background: guideProfile === 'high_rigidity' ? '#0284c7' : '#0f172a',
+                      color: guideProfile === 'high_rigidity' ? '#fff' : '#94a3b8',
+                      border: guideProfile === 'high_rigidity' ? '1px solid #38bdf8' : '1px solid #334155',
+                    }}
+                    title="Cuerpo envolvente sólido de máxima rigidez y superficie de apoyo cortical"
+                  >
+                    🛡️ Alta Rigidez (Estándar)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGuideProfile('horseshoe_mis')}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      background: guideProfile === 'horseshoe_mis' ? '#0d9488' : '#0f172a',
+                      color: guideProfile === 'horseshoe_mis' ? '#fff' : '#94a3b8',
+                      border: guideProfile === 'horseshoe_mis' ? '1px solid #2dd4bf' : '1px solid #334155',
+                    }}
+                    title="Carcasa orgánica en forma de herradura que sigue el contorno del hueso (~30% menos resina)"
+                  >
+                    🪶 Herradura Ligera (MIS)
+                  </button>
+                </div>
               )}
 
               {/* Formulario según familia */}

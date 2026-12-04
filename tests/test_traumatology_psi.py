@@ -228,3 +228,28 @@ def test_dfm_audit_endpoint(psi_module):
     assert audit["layers_50um"] > 100
 
 
+def test_horseshoe_mis_profile_generation(psi_module):
+    """Verifica el perfil ligero en herradura MIS (1 sólido estanco y menor volumen de resina)."""
+    import trimesh
+    from backend.core.geometry.service import GeometryService
+
+    params_base = {
+        "femur_width_ml": 74.0,
+        "femur_depth_ap": 58.0,
+        "valgus_angle": 5.5,
+        "patient_id": "MIS1",
+        "prescribed_laterality": "right",
+    }
+    geo_std = psi_module.generate_geometry("distal_femur_cutting_guide", {**params_base, "guide_profile": "high_rigidity"})
+    geo_mis = psi_module.generate_geometry("distal_femur_cutting_guide", {**params_base, "guide_profile": "horseshoe_mis"})
+
+    assert geo_mis.is_valid is True
+    assert geo_mis.volume < geo_std.volume
+    stl_path = GeometryService.get_artifact(geo_mis.geometry_hash, "stl")
+    assert stl_path is not None and stl_path.exists()
+    mesh = trimesh.load(str(stl_path))
+    assert mesh.is_watertight is True
+    assert len(mesh.split(only_watertight=False)) == 1
+
+
+

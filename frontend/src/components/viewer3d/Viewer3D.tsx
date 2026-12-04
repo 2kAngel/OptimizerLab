@@ -355,7 +355,8 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
                 ? Math.max(4.0, Math.min(blockH - 5.0, 16.0 - resect))
                 : Math.min(blockH - 5.0, Math.max(6.0, 4.0 + resect))
 
-              const epYmin = box.min.y + 14.0 * 0.92
+              const blockD = parameters?.guide_profile === 'horseshoe_mis' ? 12.0 : 14.0
+              const epYmin = box.min.y + blockD * 0.92
               const planeGroup = new THREE.Group()
               const planeGeo = new THREE.PlaneGeometry(Math.max(size.x * 1.18, 92), 85)
               const planeMat = new THREE.MeshBasicMaterial({
@@ -386,7 +387,7 @@ export const Viewer3D: React.FC<Viewer3DProps> = ({ geometryHash, parameters, me
               // 2 Agujas Kirschner proyectadas por los túneles de 3.2 mm
               const pinD = Number(parameters?.pin_diameter ?? 3.2)
               const pinSpread = Number(parameters?.pin_spread ?? 46.0)
-              const pinY = box.min.y + 14.0 * 0.47
+              const pinY = box.min.y + blockD * 0.47
               const pinLen = 68
               const pinGeo = new THREE.CylinderGeometry(pinD / 2, pinD / 2, pinLen, 16)
               pinGeo.rotateX(Math.PI / 2)

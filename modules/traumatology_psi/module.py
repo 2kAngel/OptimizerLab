@@ -435,27 +435,64 @@ class TraumatologyPsiModule(EngineeringModule):
         ep_w = max(45.0, ep_xmax - ep_xmin)
         ep_d = max(40.0, ep_ymax - ep_ymin)
 
+        guide_profile = str(parameters.get("guide_profile", "high_rigidity"))
+        is_horseshoe = guide_profile == "horseshoe_mis"
+
+        # Unificar topológicamente la malla ósea antes de construir la carcasa o hacer la sustracción
+        bone_base = bone_aligned.copy()
+        try:
+            bone_comps = bone_base.split(only_watertight=False)
+            if len(bone_comps) > 1:
+                bone_base = trimesh.boolean.union(bone_comps, engine="manifold")
+        except Exception:
+            pass
+
         solid_parts = []
         subtraction_parts = []
         block_height = 24.0 if family_id == "distal_femur_cutting_guide" else 21.0
-        block_depth = 14.0
+        block_depth = 12.0 if is_horseshoe else 14.0
+
+        def _build_cradle(is_tibia_bone: bool) -> trimesh.Trimesh:
+            if is_horseshoe:
+                try:
+                    b_outer = bone_base.copy()
+                    b_outer.apply_translation([-ep_cx, -ep_cy, -10.0])
+                    b_outer.apply_scale([1.15, 1.15, 1.0])
+                    b_outer.apply_translation([ep_cx, ep_cy, 10.0])
+                    b_cap = b_outer.copy()
+                    b_cap.apply_translation([0.0, 0.0, 5.0 if is_tibia_bone else -4.0])
+                    env = trimesh.creation.cylinder(radius=ep_w * 0.62, height=block_height, sections=40)
+                    env.apply_scale([1.0, 0.72, 1.0])
+                    env.apply_translation([ep_cx, ep_ymin + ep_d * 0.30, block_height / 2.0])
+                    shell_raw = trimesh.boolean.union([b_outer, b_cap], engine="manifold")
+                    return trimesh.boolean.intersection([shell_raw, env], engine="manifold")
+                except Exception:
+                    pass
+            c = trimesh.creation.cylinder(radius=ep_w * 0.56, height=block_height, sections=48)
+            c.apply_scale([1.0, 0.72, 1.0])
+            c.apply_translation([ep_cx, ep_ymin + ep_d * 0.36, block_height / 2.0])
+            return c
 
         if family_id == "distal_femur_cutting_guide":
             # --- 1. GUÍA FEMORAL DISTAL ENVOLVENTE CON RANURA A ALTURA REAL DE RESECCIÓN ---
-            # Faldón anatómico que abraza los cóndilos distales y la tróclea anterior (Z: 0..24 mm)
-            cradle = trimesh.creation.cylinder(radius=ep_w * 0.56, height=block_height, sections=48)
-            cradle.apply_scale([1.0, 0.72, 1.0])
-            cradle.apply_translation([ep_cx, ep_ymin + ep_d * 0.36, block_height / 2.0])
+            cradle = _build_cradle(False)
 
             # Bloque anterior de guiado de sierra pegado a la cortical anterior (rasante con la cubierta)
-            ant_w = ep_w * 0.82
+            ant_w = ep_w * (0.78 if is_horseshoe else 0.82)
             ant_block = trimesh.creation.box(extents=[ant_w, block_depth, block_height])
             ant_block.apply_translation([ep_cx, ep_ymin - block_depth * 0.42, block_height / 2.0])
 
-            # Recorte posterior para dejar abierta la parte trasera de los cóndilos
-            back_trim = trimesh.creation.box(extents=[ep_w * 1.6, ep_d * 1.3, 50.0])
-            back_trim.apply_translation([ep_cx, ep_cy + ep_d * 0.68, block_height / 2.0])
-            subtraction_parts.append(back_trim)
+            if is_horseshoe:
+                # Escotadura central en U para dejar brazos anatómicos medial y lateral libres
+                notch = trimesh.creation.cylinder(radius=ep_w * 0.22, height=block_height * 2.0, sections=28)
+                notch.apply_scale([1.0, 1.35, 1.0])
+                notch.apply_translation([ep_cx, ep_ymin + ep_d * 0.45, block_height / 2.0])
+                subtraction_parts.append(notch)
+            else:
+                # Recorte posterior para dejar abierta la parte trasera de los cóndilos
+                back_trim = trimesh.creation.box(extents=[ep_w * 1.6, ep_d * 1.3, 50.0])
+                back_trim.apply_translation([ep_cx, ep_cy + ep_d * 0.68, block_height / 2.0])
+                subtraction_parts.append(back_trim)
 
             # Ranura pasante para hoja de sierra a altura real (4.0 mm cóndilo + resect)
             slot_z = min(block_height - 5.0, max(6.0, 4.0 + resect))
@@ -521,20 +558,23 @@ class TraumatologyPsiModule(EngineeringModule):
 
         else:
             # --- 2. GUÍA TIBIAL PROXIMAL ENVOLVENTE CON SLOPE Y FALDÓN SIN HUECOS ---
-            # Faldón envolvente profundo que abraza la meseta y cortical anterior hasta 16 mm por debajo
-            cradle = trimesh.creation.cylinder(radius=ep_w * 0.56, height=block_height, sections=48)
-            cradle.apply_scale([1.0, 0.72, 1.0])
-            cradle.apply_translation([ep_cx, ep_ymin + ep_d * 0.36, block_height / 2.0])
+            cradle = _build_cradle(True)
 
             # Bloque anterior de corte pegado a la tuberosidad/cortical anterior (rasante con la cubierta)
-            ant_w = ep_w * 0.80
+            ant_w = ep_w * (0.78 if is_horseshoe else 0.80)
             ant_block = trimesh.creation.box(extents=[ant_w, block_depth, block_height])
             ant_block.apply_translation([ep_cx, ep_ymin - block_depth * 0.42, block_height / 2.0])
 
-            # Recorte posterior para dejar abierta la parte trasera del platillo
-            back_trim = trimesh.creation.box(extents=[ep_w * 1.6, ep_d * 1.3, 50.0])
-            back_trim.apply_translation([ep_cx, ep_cy + ep_d * 0.68, block_height / 2.0])
-            subtraction_parts.append(back_trim)
+            if is_horseshoe:
+                notch = trimesh.creation.cylinder(radius=ep_w * 0.22, height=block_height * 2.0, sections=28)
+                notch.apply_scale([1.0, 1.35, 1.0])
+                notch.apply_translation([ep_cx, ep_ymin + ep_d * 0.45, block_height / 2.0])
+                subtraction_parts.append(notch)
+            else:
+                # Recorte posterior para dejar abierta la parte trasera del platillo
+                back_trim = trimesh.creation.box(extents=[ep_w * 1.6, ep_d * 1.3, 50.0])
+                back_trim.apply_translation([ep_cx, ep_cy + ep_d * 0.68, block_height / 2.0])
+                subtraction_parts.append(back_trim)
 
             # Ranura pasante para hoja de sierra a altura real (16.0 mm platillo - resect)
             slope = float(parameters.get("posterior_slope", 3.0))
@@ -592,11 +632,7 @@ class TraumatologyPsiModule(EngineeringModule):
             tag_z = block_height
 
         # Sustracción booleana conformal del hueso del paciente con holgura uniforme de periostio (+0.15 mm)
-        bone_base = bone_aligned.copy()
         try:
-            bone_comps = bone_base.split(only_watertight=False)
-            if len(bone_comps) > 1:
-                bone_base = trimesh.boolean.union(bone_comps, engine="manifold")
             subtraction_parts.append(bone_base)
             if cortical_offset > 0.0:
                 dilated = bone_base.copy()
